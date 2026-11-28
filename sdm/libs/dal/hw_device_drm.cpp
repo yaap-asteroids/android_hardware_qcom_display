@@ -3354,29 +3354,22 @@ void HWDeviceDRM::SetTopologySplit(HWTopology hw_topology, uint32_t *split_numbe
 
 uint64_t HWDeviceDRM::GetSupportedBitClkRate(uint32_t new_mode_index,
                                 uint64_t bit_clk_rate_request) {
-  if (current_mode_index_ == new_mode_index) {
-    uint32_t submode_idx = connector_info_.modes[current_mode_index_].curr_submode_index;
-    sde_drm::DRMSubModeInfo curr_sub_mode =
-                         connector_info_.modes[current_mode_index_].sub_modes[submode_idx];
-    if ((std::find(curr_sub_mode.dyn_bitclk_list.begin(), curr_sub_mode.dyn_bitclk_list.end(),
-         bit_clk_rate_request) != curr_sub_mode.dyn_bitclk_list.end())) {
-      return bit_clk_rate_request;
-    } else {
-      DLOGW("Requested rate not supported: %" PRIu64, bit_clk_rate_request);
-      return connector_info_.modes[current_mode_index_].curr_bit_clk_rate;
-    }
+  const auto& mode = connector_info_.modes[new_mode_index];
+  if (bit_clk_rate_request == 0) {
+    return (current_mode_index_ == new_mode_index) ? mode.curr_bit_clk_rate
+                                                   : mode.default_bit_clk_rate;
   }
 
-  uint32_t submode_idx = connector_info_.modes[new_mode_index].curr_submode_index;
-  sde_drm::DRMSubModeInfo curr_sub_mode =
-                       connector_info_.modes[new_mode_index].sub_modes[submode_idx];
-  if ((std::find(curr_sub_mode.dyn_bitclk_list.begin(), curr_sub_mode.dyn_bitclk_list.end(),
-       bit_clk_rate_request) != curr_sub_mode.dyn_bitclk_list.end())) {
+  const uint32_t submode_idx = mode.curr_submode_index;
+  const sde_drm::DRMSubModeInfo& curr_sub_mode = mode.sub_modes[submode_idx];
+  if (std::find(curr_sub_mode.dyn_bitclk_list.begin(), curr_sub_mode.dyn_bitclk_list.end(),
+                bit_clk_rate_request) != curr_sub_mode.dyn_bitclk_list.end()) {
     return bit_clk_rate_request;
-  } else {
-    DLOGW("Requested rate not supported: %" PRIu64, bit_clk_rate_request);
-    return connector_info_.modes[new_mode_index].default_bit_clk_rate;
   }
+
+  DLOGW("Requested rate not supported: %" PRIu64, bit_clk_rate_request);
+  return (current_mode_index_ == new_mode_index) ? mode.curr_bit_clk_rate
+                                                 : mode.default_bit_clk_rate;
 }
 
 bool HWDeviceDRM::SetupConcurrentWriteback(const HWLayersInfo &hw_layer_info, bool validate,

@@ -143,6 +143,44 @@ void HWCColorModeStc::PopulateColorModes() {
             dynamic_range);
     }
   }
+
+  // Synthesize RenderIntent::ENHANCE (used by AOSP COLOR_MODE_AUTOMATIC / "Adaptive") when the
+  // panel calibration omits an explicit Enhance intent, backing it with calibrated Display P3
+  // (or Native) instead of silently falling back to SRGB COLORIMETRIC.
+  auto srgb_it = color_mode_map_.find(ColorMode::SRGB);
+  if (srgb_it != color_mode_map_.end() &&
+      srgb_it->second.find(RenderIntent::ENHANCE) == srgb_it->second.end()) {
+    snapdragoncolor::ColorMode enhance_stc = {};
+    bool have_enhance = false;
+    auto p3_it = color_mode_map_.find(ColorMode::DISPLAY_P3);
+    if (p3_it != color_mode_map_.end()) {
+      auto p3_col_it = p3_it->second.find(RenderIntent::COLORIMETRIC);
+      if (p3_col_it != p3_it->second.end() &&
+          p3_col_it->second.find(kSdrType) != p3_col_it->second.end()) {
+        enhance_stc = p3_col_it->second.at(kSdrType);
+        have_enhance = true;
+      }
+    }
+    if (!have_enhance) {
+      auto native_it = color_mode_map_.find(ColorMode::NATIVE);
+      if (native_it != color_mode_map_.end()) {
+        auto nat_col_it = native_it->second.find(RenderIntent::COLORIMETRIC);
+        if (nat_col_it != native_it->second.end() &&
+            nat_col_it->second.find(kSdrType) != nat_col_it->second.end()) {
+          enhance_stc = nat_col_it->second.at(kSdrType);
+          have_enhance = true;
+        }
+      }
+    }
+    if (have_enhance) {
+      color_mode_map_[ColorMode::SRGB][RenderIntent::ENHANCE][kSdrType] = enhance_stc;
+      DLOGI("Synthesized SRGB ENHANCE render intent from wide-gamut calibration");
+      if (p3_it != color_mode_map_.end() &&
+          p3_it->second.find(RenderIntent::ENHANCE) == p3_it->second.end()) {
+        color_mode_map_[ColorMode::DISPLAY_P3][RenderIntent::ENHANCE][kSdrType] = enhance_stc;
+      }
+    }
+  }
 }
 
 int32_t HWCColorModeStc::GetStcColorModeFromMap(const ColorMode &mode, const RenderIntent &intent,

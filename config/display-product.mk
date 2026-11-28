@@ -93,9 +93,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     vendor.display.disable_excl_rect_partial_fb=1 \
     vendor.display.comp_mask=0 \
     vendor.display.enable_optimize_refresh=0 \
-    vendor.display.use_smooth_motion=1 \
     vendor.display.disable_stc_dimming=1 \
-    vendor.display.enable_dpps_dynamic_fps=1 \
     debug.sf.disable_client_composition_cache=0 \
     debug.sf.enable_gl_backpressure=1 \
     debug.sf.enable_advanced_sf_phase_offset=1 \
@@ -108,16 +106,22 @@ PRODUCT_PROPERTY_OVERRIDES += \
     debug.sf.earlyGl.sf.duration=10500000 \
     debug.sf.late.sf.duration=10500000 \
     vendor.display.enable_async_vds_creation=1 \
-    vendor.display.enable_rounded_corner=1 \
     vendor.display.disable_3d_adaptive_tm=1 \
     vendor.display.disable_sdr_dimming=0 \
-    vendor.display.enable_rc_support=1 \
     vendor.display.disable_sdr_histogram=1 \
     vendor.display.enable_hdr10_gpu_target=1 \
     debug.sf.predict_hwc_composition_strategy=0 \
     debug.sf.treat_170m_as_sRGB=1 \
     vendor.display.enable_display_extensions=1 \
     debug.graphics.game_default_frame_rate.disabled=1
+
+ifneq ($(TARGET_BOARD_PLATFORM),volcano)
+PRODUCT_PROPERTY_OVERRIDES += \
+    vendor.display.use_smooth_motion=1 \
+    vendor.display.enable_dpps_dynamic_fps=1 \
+    vendor.display.enable_rounded_corner=1 \
+    vendor.display.enable_rc_support=1
+endif
 
 ifeq ($(PLATFORM_VERSION), 15)
 PRODUCT_PROPERTY_OVERRIDES +=  debug.sf.auto_latch_unsignaled=1

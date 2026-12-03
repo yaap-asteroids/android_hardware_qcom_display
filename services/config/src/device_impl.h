@@ -74,6 +74,7 @@
 #include <utility>
 #include <string>
 #include <vector>
+#include <mutex>
 #include <shared_mutex>
 
 #include "opcode_types.h"
